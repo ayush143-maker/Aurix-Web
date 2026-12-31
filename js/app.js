@@ -38,7 +38,7 @@ const setFor=k=>{
  if(k=='chill')return [['c1','Lofi beats','lofi chill songs'],['c2','Rainy day','rainy day songs'],['c3','Focus','focus music'],['c4','Acoustic','acoustic songs'],['c5','Sleep','sleep songs'],['c6','Soft hits','soft pop songs']];
  if(k=='gym')return [['g1','Workout','workout songs'],['g2','Gym motivation','gym motivation songs'],['g3','Running','running songs'],['g4','Hip-hop workout','hip hop workout'],['g5','EDM','edm workout'],['g6','Cardio','cardio songs']];
  const l=LANGS[k];return [[k+'1','Top hits',l+' top hits 2026'],[k+'2','Love songs',l+' love songs'],[k+'3','Party hits',l+' party songs'],[k+'4','Chill',l+' chill songs'],[k+'5','Workout',l+' workout songs'],[k+'6','Throwback',l+' old hits']]};
-const personal=()=>{const t=S.hist[0],ta=topArtists(),o=[['made','Made for You',t?t.artist+' songs':'top songs 2026']];
+const personal=()=>{const t=S.hist[0],ta=topArtists(),o=[['made','Picked for you',t?t.artist+' songs':'top songs 2026']];
  if(t)o.push(['bcz','Because you listened to '+t.title,'songs like '+tkey(t)+' '+t.artist]);if(ta[0])o.push(['mf','More from '+ta[0],ta[0]+' songs']);
  ta.slice(0,2).forEach((a,i)=>o.push(['dm'+i,'Daily Mix '+(i+1),'dm:'+a]));return o};
 const secs=()=>{if(S.hc!='all')return setFor(S.hc);const p=personal();return [p[0],['recent','Recent plays'],...p.slice(1),...setFor('all')]};
@@ -46,12 +46,20 @@ const secItems=id=>((S.sec[id]||{}).items||[]).filter(t=>!bad(t));
 const rowH=id=>{const x=S.sec[id];if(!x||x.st=='load')return Array(8).fill('<span class="card sk"><span class="art"></span></span>').join('');
  if(x.st=='err')return `<button class="link" data-a="rs" data-id="${id}">Couldn’t load. Try again</button>`;
  const it=secItems(id);return it.length?it.map((t,k)=>card(t,k,'s:'+id)).join(''):'<p class="m">Nothing here right now.</p>'};
-const home=()=>{const cu=cur()||S.hist[0],h=S.hist,pls=lib.pls.slice(0,2),
- tiles=[`<a class="qt" href="#/library" data-a="likedtab"><span class="art lk">${ic.hf}</span><span class="t">Liked songs</span></a>`,...pls.map(p=>`<a class="qt" href="#/pl/${p.id}">${mosaic(p)}<span class="t">${esc(p.name)}</span></a>`),...h.slice(0,5-pls.length).map((t,k)=>`<button class="qt" data-a="play" data-s="h" data-k="${k}">${art(t)}<span class="t">${esc(t.title)}</span></button>`)].slice(0,6);
- return `<header class="hh"><h1 class="wm" aria-label="Aurix"><span class="rv" aria-hidden="true">V</span><span aria-hidden="true">urix</span></h1><p class="m">${greet()}</p></header>`+
- (cu?`<section class="hero">${art(cu,1)}<div><h2>${esc(cu.title)}</h2><a class="m ln" href="#/ar/${encodeURIComponent(cu.artist)}">${esc(cu.artist)}</a><button class="btn solid" data-a="herop">${S.play&&cur()?'Pause':'Play'}</button></div></section>`:'')+
- `<div class="chips hc">${CHIPS.map(([k,l])=>`<button class="chip" data-a="hchip" data-k="${k}" aria-pressed="${S.hc==k}">${l}</button>`).join('')}</div><div class="qg">${tiles.join('')}</div>`+
- secs().map(([id,t,q])=>id=='recent'?(h.length?`<section class="sec hs"><h2>${t}</h2><div class="hrow">${h.map((x,k)=>card(x,k,'h')).join('')}</div></section>`:''):`<section class="sec hs" data-sec="${id}" data-q="${esc(q)}"><h2>${esc(t)}</h2><div class="hrow">${rowH(id)}</div></section>`).join('')};
+const heroL=()=>{const l=[cur(),...S.hist].filter(Boolean).filter((t,k,x)=>x.findIndex(y=>y.id==t.id)==k).slice(0,4);return l.length?l:secItems('quick').slice(0,4)};
+const banner=()=>{const l=heroL(),k=Math.min(S.hi||0,l.length-1),t=l[k],load=S.hist.length||cur()?'':' data-sec="quick" data-q="top hits 2026"';
+ if(!t)return `<section class="hb"${load}><div class="hbt"><p class="hbk">Finding top songs…</p></div></section>`;
+ const on=cur()&&cur().id==t.id,src=t.art?esc(big(t.art)):'';
+ return `<section class="hb"${load}>${src?`<img class="hbg" src="${src}" alt="" referrerpolicy="no-referrer"><img class="hbi" src="${src}" alt="" referrerpolicy="no-referrer">`:''}<div class="hbt"><p class="hbk">${on&&S.play?'Now playing':S.hist.length?'Jump back in':'Top hit'}</p><h2>${esc(t.title)}</h2><a class="hba ln" href="#/ar/${encodeURIComponent(t.artist)}">${esc(t.artist)}</a><div class="hbb"><button class="play" data-a="play" data-s="hr" data-k="${k}">${on&&S.play?ic.z+'Pause':ic.p+'Play now'}</button><button class="add" data-a="menu" data-s="hr" data-k="${k}" aria-label="Song options">${ic.pl}</button></div></div><span class="sign" aria-hidden="true">${esc(t.artist)}</span>${l.length>1?`<div class="dots">${l.map((x,i)=>`<button data-a="hdot" data-k="${i}" aria-label="Show ${esc(x.title)}"${i==k?' aria-current="true"':''}></button>`).join('')}</div>`:''}</section>`};
+const mixT=(id,name,q)=>{const t=secItems(id)[0];return `<div class="mx" data-sec="${id}" data-q="${q}">${t&&t.art?`<img src="${esc(big(t.art))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<span class="mxt"><b>${name}</b><small>Made for you</small></span><button class="mxp" data-a="play" data-s="s:${id}" data-k="0" aria-label="Play ${name}"${t?'':' disabled'}>${ic.p}</button></div>`};
+const likedT=()=>{const n=lib.liked.length,t=lib.liked[0];return `<div class="mx">${t&&t.art?`<img src="${esc(big(t.art))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}<a class="mxl" href="#/library" data-a="likedtab" aria-label="Liked songs"></a><span class="mxh">${ic.hf}</span><span class="mxt"><b>Liked Songs</b><small>${n} ${n==1?'song':'songs'}</small></span><button class="mxp" data-a="play" data-s="l" data-k="0" aria-label="Play liked songs"${n?'':' disabled'}>${ic.p}</button></div>`};
+const home=()=>{const h=S.hist,pls=lib.pls.slice(0,2);
+ return `<div class="home"><header class="hh"><h1 class="wm" aria-label="Aurix"><span class="rv" aria-hidden="true">V</span><span aria-hidden="true">urix</span></h1><p class="m">${greet()}</p></header>`+
+ `<a class="hsearch" href="#/search" data-a="gosearch">${sv2('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',L)}<span>Search songs, artists, albums…</span></a>`+banner()+
+ `<section class="blk"><div class="bh"><div><h2>Made for You</h2><p>Quick mixes, one tap to play.</p></div></div><div class="mg">${likedT()}${mixT('chill','Chill Vibes','chill songs')}${mixT('mfrap','Rap Nation','hip hop rap songs')}${mixT('mfnight','Late Night Mix','late night songs')}${pls.map(p=>`<a class="mx" href="#/pl/${p.id}">${p.tracks[0]&&p.tracks[0].art?`<img src="${esc(big(p.tracks[0].art))}" alt="" referrerpolicy="no-referrer">`:''}<span class="mxt"><b>${esc(p.name)}</b><small>Your playlist</small></span></a>`).join('')}</div></section>`+
+ (h.length?`<section class="blk" id="recent"><div class="bh"><h2>Recently Played</h2><button class="see" data-a="seeall">${S.seeAll?'Show less':'See all →'}</button></div><div class="hrow${S.seeAll?' wrap':''}">${h.map((x,k)=>card(x,k,'h')).join('')}</div></section>`:'')+
+ `<div class="chips hc">${CHIPS.map(([k,l])=>`<button class="chip" data-a="hchip" data-k="${k}" aria-pressed="${S.hc==k}">${l}</button>`).join('')}</div>`+
+ secs().filter(([id])=>id!='recent').map(([id,t,q])=>`<section class="sec hs" data-sec="${id}" data-q="${esc(q)}"><h2>${esc(t)}</h2><div class="hrow">${rowH(id)}</div></section>`).join('')+'</div>'};
 async function loadSec(id,q){S.sq[id]=q;const k='aurix.sec3.'+q,c=ld(k);if(c&&Date.now()-c.t<216e5){S.sec[id]={st:'ok',items:c.items};return paint()}
  S.sec[id]={st:'load'};paint();
  try{const items=q.startsWith('dm:')?await mix({seed:{id:'dm',title:'',artist:q.slice(3),d:0},taste:topArtists(),avoid:new Set(),avk:new Set(),bad,limit:15}):await search(q);
@@ -126,7 +134,7 @@ function nav(){const r=location.hash.slice(2);S.pid='';
  document.querySelectorAll('[data-r]').forEach(a=>a.dataset.r==rr?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  stage(true);chrome();$('#stage').scrollTo(0,0);if(S.route=='pl')loadRec(S.pid);if(S.route=='ar')loadAr(S.an)}
 // Queue, autoplay mix, library actions
-const getList=s=>s=='r'?shown():s=='h'?S.hist:s=='q'?S.queue:s=='l'?lib.liked:s.startsWith('rc:')?((S.rec[s.slice(3)]||{}).items||[]):s.startsWith('am:')?((S.ar[s.slice(3)]||{}).more||[]):s.startsWith('a:')?((S.ar[s.slice(2)]||{}).pop||[]):s[0]=='p'?(lib.pl(s.slice(2))||{tracks:[]}).tracks:secItems(s.slice(2));
+const getList=s=>s=='hr'?heroL():s=='r'?shown():s=='h'?S.hist:s=='q'?S.queue:s=='l'?lib.liked:s.startsWith('rc:')?((S.rec[s.slice(3)]||{}).items||[]):s.startsWith('am:')?((S.ar[s.slice(3)]||{}).more||[]):s.startsWith('a:')?((S.ar[s.slice(2)]||{}).pop||[]):s[0]=='p'?(lib.pl(s.slice(2))||{tracks:[]}).tracks:secItems(s.slice(2));
 function start(L,k,ctx){let q=[...L];if(S.shuf&&q.length>1){const f=q[k];q=[f,...shuffle(q.filter((_,i)=>i!=k))];k=0}S.queue=q;S.ctx=ctx||'';S.seed=q[k];S.resume=0;load(k)}
 let fp=null;
 function fill(){if(!S.auto)return Promise.resolve();if(fp)return fp;
@@ -157,7 +165,11 @@ function act(a,b){const m=S.menu,t=m&&m.t;
  case 'goar':closeM();location.hash='#/ar/'+encodeURIComponent(t.artist);return 1;
  case 'qclr':S.queue=S.queue.slice(0,S.i+1);chrome();return 1;
  case 'lt':S.lt=b.dataset.k;S.lq='';stage(true);return 1;
- case 'likedtab':S.lt='liked';return 1;
+ case 'likedtab':S.lt='liked';if(S.route=='library')stage(true);return 1;
+ case 'hdot':S.hi=+b.dataset.k;stage();return 1;
+ case 'seeall':S.seeAll=!S.seeAll;stage();return 1;
+ case 'gosearch':setTimeout(()=>{const i=$('#q');if(i)i.focus()},60);return 1;
+ case 'gorecent':setTimeout(()=>{const s=$('#recent');if(s)s.scrollIntoView({behavior:'smooth'});else toast('Nothing played yet')},80);return 1;
  case 'ls':S.ls=b.dataset.k;stage();return 1;
  case 'hchip':S.hc=b.dataset.k;sv('aurix.hc',S.hc);stage();return 1;
  case 'herop':if(cur())toggle();else if(S.hist.length)start(S.hist,0,'');return 1;
@@ -186,7 +198,7 @@ let yt=null,ytP=null,poll=0,lt=0;
 const P={play:()=>S.m=='yt'?yt.playVideo():au.play(),pause:()=>S.m=='yt'?yt.pauseVideo():au.pause(),paused:()=>S.m=='yt'?yt.getPlayerState()!=1:au.paused,seek:x=>S.m=='yt'?yt.seekTo(x,true):(au.currentTime=x),time:()=>S.m=='yt'?yt.getCurrentTime():au.currentTime};
 const setVol=()=>{au.volume=S.vol/100;au.muted=S.mute;if(yt&&yt.setVolume){yt.setVolume(S.vol);S.mute?yt.mute():yt.unMute()}};
 const resumeSeek=()=>{if(S.resume>1)P.seek(S.resume);S.resume=0};
-const logPlay=t=>{if(S.lg==t.id)return;S.lg=t.id;S.hist=[t,...S.hist.filter(x=>x.id!==t.id)].slice(0,12);sv('aurix.hist',S.hist);meta(t);stage()};
+const logPlay=t=>{if(S.lg==t.id)return;S.lg=t.id;S.hi=0;S.hist=[t,...S.hist.filter(x=>x.id!==t.id)].slice(0,12);sv('aurix.hist',S.hist);meta(t);stage()};
 function ytLoad(){return ytP||(ytP=new Promise((ok,no)=>{const d=document.createElement('div');d.style.cssText='position:fixed;left:-400px;bottom:0;width:200px;height:200px;pointer-events:none';d.innerHTML='<div id="ytp"></div>';document.body.append(d);
  window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('ytp',{width:200,height:200,playerVars:{playsinline:1,controls:0,disablekb:1,rel:0,origin:location.origin},events:{onReady:()=>{setVol();ok()},onStateChange:ytState,onError:ytErr}})};
  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytP=null;no(new Error('YouTube player blocked'))};document.head.append(sc);setTimeout(()=>no(new Error('YouTube player timeout')),10000)}))}
